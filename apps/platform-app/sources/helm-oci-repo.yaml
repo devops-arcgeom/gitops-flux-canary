@@ -1,0 +1,11 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: internal-helm-oci
+  namespace: flux-system
+spec:
+  type: oci
+  interval: 2m
+  url: oci://registry.internal.example.com:8088/charts
+  secretRef:
+    name: registry-dockerconfig

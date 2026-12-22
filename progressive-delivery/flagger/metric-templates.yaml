@@ -1,0 +1,71 @@
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: istio-request-success-rate
+  namespace: platform-prod
+spec:
+  provider:
+    type: prometheus
+    address: http://vmsingle-monitoring.monitoring.svc:8428
+  query: |
+    (
+      (
+        sum(
+          rate(
+            istio_requests_total{
+              reporter="destination",
+              destination_workload_namespace="{{ namespace }}",
+              destination_workload="{{ target }}",
+              response_code!~"5.*"
+            }[{{ interval }}]
+          )
+        )
+        or vector(0)
+      )
+      /
+      sum(
+        rate(
+          istio_requests_total{
+            reporter="destination",
+            destination_workload_namespace="{{ namespace }}",
+            destination_workload="{{ target }}"
+          }[{{ interval }}]
+        )
+      )
+      * 100
+    ) or vector(100)
+---
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: istio-request-duration-p95
+  namespace: platform-prod
+spec:
+  provider:
+    type: prometheus
+    address: http://vmsingle-monitoring.monitoring.svc:8428
+  query: |
+    histogram_quantile(
+      0.95,
+      sum(
+        rate(
+          istio_request_duration_milliseconds_bucket{
+            reporter="destination",
+            destination_workload_namespace="{{ namespace }}",
+            destination_workload="{{ target }}"
+          }[{{ interval }}]
+        )
+      ) by (le)
+    ) or vector(0)
+---
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: app-fault-injection-rate
+  namespace: platform-prod
+spec:
+  provider:
+    type: prometheus
+    address: http://vmsingle-monitoring.monitoring.svc:8428
+  query: |
+    max(app_fault_injection_rate_percent{namespace="{{ namespace }}"}) or vector(0)

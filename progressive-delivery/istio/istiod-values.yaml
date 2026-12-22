@@ -1,0 +1,25 @@
+global:
+  proxy:
+    clusterDomain: cluster.internal.example.com
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 192Mi
+
+pilot:
+  nodeSelector:
+    node-role.kubernetes.io/workers: ""
+  tolerations:
+    - key: node-role.kubernetes.io/workers
+      operator: Exists
+      effect: NoSchedule
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

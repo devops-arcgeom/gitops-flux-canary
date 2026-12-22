@@ -1,0 +1,10 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: platform-app
+  namespace: flux-system
+spec:
+  image: registry.internal.example.com:8087/platform-app
+  interval: 2m
+  secretRef:
+    name: registry-dockerconfig

@@ -1,0 +1,11 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: platform-app-dev
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: platform-app
+  policy:
+    semver:
+      range: ">=1.0.0"

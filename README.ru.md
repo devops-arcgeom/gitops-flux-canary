@@ -46,12 +46,12 @@
 
 Заменяет долгоживущие ветки GitFlow **единой веткой main**, которую непрерывно синхронизирует FluxCD v2. Автообновление тегов ограничено только dev, а релизы в prod проходят через Istio + Flagger под контролем метрик VictoriaMetrics.
 
-| Задача | Было | **Стало (измеримый эффект)** |
-| :--- | :--- | :--- |
-| **Расхождение веток** | Отдельные ветки dev/stage/prod | **1 ветка main** с окружениями по папкам |
-| **Падения при выкатке** | 100% трафика переключается сразу | **0% простоя** через шаги 20% → 40% → 60% → 100% |
-| **Долгие откаты** | Ручной разбор инцидентов | **Автооткат &lt; 3 мин** после 3 нарушений SLO |
-| **Несогласованный prod** | Автоматика правит prod напрямую | **Ревью PR в 4 глаза** обязательно для prod |
+| Направление | Результат |
+| :--- | :--- |
+| **Расхождение веток** | **1 ветка main** с окружениями по папкам |
+| **Падения при выкатке** | **0% простоя** через шаги 20% → 40% → 60% → 100% |
+| **Долгие откаты** | **Автооткат &lt; 3 мин** после 3 нарушений SLO |
+| **Несогласованный prod** | **Ревью PR в 4 глаза** обязательно для prod |
 
 > 🚀 Тег: **delivery** — работает одинаково на AWS EKS и On-Premises Kubernetes.
 
@@ -60,26 +60,15 @@
 <a id="features"></a>
 ## ✨ Ключевые возможности
 
-<table>
-<tr>
-<td valign="top" width="50%">
-
 ### 🔁 Автоматизация FluxCD v2
 * **Нативный OCI HelmRelease** с автоповторами при сбое и без зависимости от Redis
 * **Image Automation** сканирует теги каждые 2 мин и меняет только маркер dev
 * **Уровни приоритета** (10000 dev / 50000 stage / 100000 prod + PDB)
 
-</td>
-<td valign="top" width="50%">
-
 ### 🕸️ Контроль SLO (Istio + Flagger)
 * **STRICT mTLS** автоматически шифрует весь east-west трафик между подами
 * **Dark Launch (0% трафика)** проверяется заголовком X-Canary: true
 * **Проверки VictoriaMetrics:** ≥ 99% успешных ответов и ≤ 1000 мс p95
-
-</td>
-</tr>
-</table>
 
 ---
 
@@ -92,7 +81,7 @@
 4. **Flagger плавно сдвигает трафик** — продвигает релиз при зелёных SLO или сам откатывает назад.
 
 ```mermaid
-flowchart LR
+flowchart TD
     OCI["OCI Registry\nОбразы и чарты"] --> IMG["Flux Image Auto\n(только dev)"] --> GIT["GitOps main\n(dev | stage | prod)"]
     GIT --> FLUX["FluxCD v2\nHelmRelease"] --> FLAG["Flagger Canary\n20% → 100%"] --> ISTIO["Istio Mesh\nSTRICT mTLS"]
     ISTIO -.->|Golden Signals| VM["VictoriaMetrics\n≥ 99% · ≤ 1с p95"] -.->|SLO-гейт| FLAG
@@ -103,47 +92,21 @@ flowchart LR
 <a id="security"></a>
 ## 🛡️ Безопасность и надёжность
 
-<table>
-<tr>
-<td valign="top" width="50%">
-
-### 🔒 Глобальный STRICT mTLS
-Запрещает незашифрованный трафик между подами во всех namespace с mesh.
-
-</td>
-<td valign="top" width="50%">
-
-### 🛡️ Ограниченный автокоммит
-ImageUpdateAutomation коммитит только в папку dev — stage и prod требуют PR.
-
-</td>
-</tr>
-<tr>
-<td valign="top" width="50%">
-
-### ↩️ Автооткат &lt; 3 мин
-Три подряд нарушения SLO мгновенно возвращают 100% трафика на primary.
-
-</td>
-<td valign="top" width="50%">
-
-### 🧱 Приоритет prod и PDB
-У prod приоритет 100000 и minAvailable 2 для защиты при обслуживании нод.
-
-</td>
-</tr>
-</table>
+* **🔒 Глобальный STRICT mTLS** — Запрещает незашифрованный трафик между подами во всех namespace с mesh.
+* **🛡️ Ограниченный автокоммит** — ImageUpdateAutomation коммитит только в папку dev — stage и prod требуют PR.
+* **↩️ Автооткат &lt; 3 мин** — Три подряд нарушения SLO мгновенно возвращают 100% трафика на primary.
+* **🧱 Приоритет prod и PDB** — У prod приоритет 100000 и minAvailable 2 для защиты при обслуживании нод.
 
 ---
 
 <a id="deploy"></a>
 ## 🚀 Быстрый старт
 
-| Шаг | Действие | Проверка |
-| :-: | :--- | :--- |
-| **1** | Выполнить bootstrap FluxCD с image-automation | flux check |
-| **2** | Применить Istio STRICT mTLS и сбор Envoy-метрик | PeerAuthentication активен |
-| **3** | Применить MetricTemplate Flagger и следить за канарейкой | get canary -w |
+| Шаг | Описание |
+| :--- | :--- |
+| **1 · Выполнить bootstrap FluxCD с image-automation** | flux check |
+| **2 · Применить Istio STRICT mTLS и сбор Envoy-метрик** | PeerAuthentication активен |
+| **3 · Применить MetricTemplate Flagger и следить за канарейкой** | get canary -w |
 
 <details>
 <summary>📋 <b>Показать команды bootstrap</b></summary>

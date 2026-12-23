@@ -46,12 +46,12 @@
 
 Replaces long-lived GitFlow branches with a **single main branch** reconciled continuously by FluxCD v2. Automated image updates stay strictly scoped to dev, while prod deploys progress through Istio + Flagger guarded by VictoriaMetrics SLOs.
 
-| Challenge | Before | **After (Measured Impact)** |
-| :--- | :--- | :--- |
-| **Branch Drift** | Separate dev/stage/prod branches | **1 trunk branch (main)** with directory-isolated envs |
-| **Big-Bang Outages** | 100% traffic switches immediately | **0% unplanned downtime** via 20% → 40% → 60% → 100% rollout |
-| **Slow Rollbacks** | Manual diagnosis during incidents | **&lt; 3 min auto-rollback** after 3 SLO breaches |
-| **Unapproved Prod Changes** | Automation mutates prod directly | **4-eyes PR gate** required for production |
+| Area | Result |
+| :--- | :--- |
+| **Branch Drift** | **1 trunk branch (main)** with directory-isolated envs |
+| **Big-Bang Outages** | **0% unplanned downtime** via 20% → 40% → 60% → 100% rollout |
+| **Slow Rollbacks** | **&lt; 3 min auto-rollback** after 3 SLO breaches |
+| **Unapproved Prod Changes** | **4-eyes PR gate** required for production |
 
 > 🚀 Topic: **delivery** — runs identically on AWS EKS or On-Premises Kubernetes.
 
@@ -60,26 +60,15 @@ Replaces long-lived GitFlow branches with a **single main branch** reconciled co
 <a id="features"></a>
 ## ✨ Key Features
 
-<table>
-<tr>
-<td valign="top" width="50%">
-
 ### 🔁 FluxCD v2 Automation
 * **Native OCI HelmRelease** with automatic remediation retries and zero Redis dependency
 * **Image Automation** scanning every 2m and updating only dev setter markers
 * **Tiered priorities** (10000 dev / 50000 stage / 100000 prod + PDB)
 
-</td>
-<td valign="top" width="50%">
-
 ### 🕸️ Istio + Flagger SLO Gates
 * **STRICT mTLS** encrypting all east-west pod traffic automatically
 * **Dark Launch (0% traffic)** testable via the X-Canary: true header
 * **VictoriaMetrics checks** enforcing ≥ 99% success rate &amp; ≤ 1000 ms p95 latency
-
-</td>
-</tr>
-</table>
 
 ---
 
@@ -92,7 +81,7 @@ Replaces long-lived GitFlow branches with a **single main branch** reconciled co
 4. **Flagger shifts traffic progressively** — promotes on green VictoriaMetrics SLOs or rolls back automatically.
 
 ```mermaid
-flowchart LR
+flowchart TD
     OCI["OCI Registry\nImages & Charts"] --> IMG["Flux Image Auto\n(dev only)"] --> GIT["GitOps main\n(dev | stage | prod)"]
     GIT --> FLUX["FluxCD v2\nHelmRelease"] --> FLAG["Flagger Canary\n20% → 100%"] --> ISTIO["Istio Mesh\nSTRICT mTLS"]
     ISTIO -.->|Golden Signals| VM["VictoriaMetrics\n≥ 99% · ≤ 1s p95"] -.->|SLO gate| FLAG
@@ -103,47 +92,21 @@ flowchart LR
 <a id="security"></a>
 ## 🛡️ Security &amp; Reliability
 
-<table>
-<tr>
-<td valign="top" width="50%">
-
-### 🔒 Cluster-Wide STRICT mTLS
-Blocks plaintext pod-to-pod communication across every mesh-enabled namespace.
-
-</td>
-<td valign="top" width="50%">
-
-### 🛡️ Scoped Auto-Commit
-ImageUpdateAutomation commits strictly inside dev — stage and prod require Pull Requests.
-
-</td>
-</tr>
-<tr>
-<td valign="top" width="50%">
-
-### ↩️ &lt; 3 min Auto-Rollback
-Three consecutive SLO breaches return 100% of traffic cleanly to the primary revision.
-
-</td>
-<td valign="top" width="50%">
-
-### 🧱 Production Priority &amp; PDB
-Prod holds priority 100000 and minAvailable 2 to survive cluster maintenance.
-
-</td>
-</tr>
-</table>
+* **🔒 Cluster-Wide STRICT mTLS** — Blocks plaintext pod-to-pod communication across every mesh-enabled namespace.
+* **🛡️ Scoped Auto-Commit** — ImageUpdateAutomation commits strictly inside dev — stage and prod require Pull Requests.
+* **↩️ &lt; 3 min Auto-Rollback** — Three consecutive SLO breaches return 100% of traffic cleanly to the primary revision.
+* **🧱 Production Priority &amp; PDB** — Prod holds priority 100000 and minAvailable 2 to survive cluster maintenance.
 
 ---
 
 <a id="deploy"></a>
 ## 🚀 Quick Start
 
-| Step | Action | Check |
-| :-: | :--- | :--- |
-| **1** | Bootstrap FluxCD with image-automation controllers | flux check |
-| **2** | Apply Istio STRICT mTLS &amp; Envoy scrape | PeerAuthentication active |
-| **3** | Apply Flagger MetricTemplates &amp; watch rollout | get canary -w |
+| Step | Details |
+| :--- | :--- |
+| **1 · Bootstrap FluxCD with image-automation controllers** | flux check |
+| **2 · Apply Istio STRICT mTLS &amp; Envoy scrape** | PeerAuthentication active |
+| **3 · Apply Flagger MetricTemplates &amp; watch rollout** | get canary -w |
 
 <details>
 <summary>📋 <b>View Bootstrap Commands</b></summary>
